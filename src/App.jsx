@@ -56,7 +56,7 @@ if (isFirebaseConfigured) {
 }
 
 const DEFAULT_RACKS = ["1", "2", "3", "4", "5", "6"];
-const DEFAULT_LEVELS = ["A", "B", "C", "D"];
+const DEFAULT_LEVELS = ["A", "B", "C", "D", "E", "F", "G"];
 const STORAGE_KEY = "rackflow_inventory_v1";
 
 const SAMPLE_ITEMS = [
@@ -146,11 +146,17 @@ export default function App() {
     .trim()
     .toUpperCase()}`;
 
-  // Dynamic shelf suggestions based on selected level (e.g. A1, A2, A3, A4)
+  // Dynamic shelf suggestions based on selected level (e.g. A1, A2, A3, A4, A5)
   const shelfOptions = useMemo(() => {
     const lvl = form.level || "A";
     return [`${lvl}1`, `${lvl}2`, `${lvl}3`, `${lvl}4`, `${lvl}5`];
   }, [form.level]);
+
+  // All levels including any custom levels added by users
+  const allLevels = useMemo(() => {
+    const customLevels = items.map((item) => item.level).filter(Boolean);
+    return Array.from(new Set([...DEFAULT_LEVELS, ...customLevels])).sort();
+  }, [items]);
 
   // Summary Metrics
   const totalQty = useMemo(
@@ -736,7 +742,7 @@ export default function App() {
                   onChange={(e) => setExportLevel(e.target.value)}
                 >
                   <option value="ALL">All Levels</option>
-                  {DEFAULT_LEVELS.map((l) => (
+                  {allLevels.map((l) => (
                     <option key={l} value={l}>
                       Level {l}
                     </option>
@@ -861,8 +867,7 @@ export default function App() {
               </div>
 
               <button
-                style={styles.btnPrimary}
-                className="w-full"
+                style={{ ...styles.btnPrimary, width: "100%", justifyContent: "center" }}
                 onClick={() => {
                   const rows =
                     selectedIds.length > 0
@@ -1036,24 +1041,26 @@ export default function App() {
               </div>
               <div>
                 <label style={{ fontSize: 12, fontWeight: 600 }}>Level</label>
-                <select
+                <input
+                  list="level-list"
                   style={styles.input}
+                  placeholder="A-G or custom"
                   value={form.level}
                   onChange={(e) => {
-                    const newLevel = e.target.value;
+                    const newLevel = e.target.value.toUpperCase();
                     setForm({
                       ...form,
                       level: newLevel,
-                      shelf: `${newLevel}1`,
+                      shelf: newLevel ? `${newLevel}1` : form.shelf,
                     });
                   }}
-                >
+                  required
+                />
+                <datalist id="level-list">
                   {DEFAULT_LEVELS.map((l) => (
-                    <option key={l} value={l}>
-                      {l}
-                    </option>
+                    <option key={l} value={l} />
                   ))}
-                </select>
+                </datalist>
               </div>
               <div>
                 <label style={{ fontSize: 12, fontWeight: 600 }}>Shelf</label>
